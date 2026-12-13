@@ -17,6 +17,7 @@
 - [Overview](#overview)
 - [Architecture](#architecture)
 - [Features](#features)
+- [Key Implementations](#key-implementations)
 - [Technology Stack](#technology-stack)
 - [Prerequisites](#prerequisites)
 - [Environment Variables](#environment-variables)
@@ -67,6 +68,34 @@ flowchart TD
 - Google Custom Search + Amazon India scraping for healthier product alternatives
 - Product-context Gemini chat persisted per insight in MongoDB
 - Admin dashboard and user scan history management
+
+---
+
+## Key Implementations
+
+### 1. Client-Side Perceptual Hashing & Dual-Scan Ingestion
+
+- **Browser 2D-DCT Image Fingerprinting (`client/src/hooks/use-image-processing.ts`)**: Resizes front and back product captures onto a 16x16 grayscale canvas, computes a 2D Discrete Cosine Transform (DCT) over the top-left 8x8 low-frequency coefficients to generate a 64-bit perceptual hash (`pHash`), and compares Hamming distance (`calculateHammingDistanceHelper`) to detect duplicate captures before upload.
+- **Realtime Socket.IO Pipeline (`server/utils/process-data.js`)**: Streams dual base64 buffers alongside client-side ZXing barcode detection into `processData`, emitting live stage updates (`image-upload`, `product-scanning`, `product-info-search`, `extraction`, `product-analysis`, `alternative-search`, `result-preparation`) back to the client.
+
+### 2. Multimodal Packaging OCR & Open Catalog Enrichment
+
+- **Barcode Lookup Across Public Registries (`server/utils/get-product-details.js`)**: Resolves scanned EAN/UPC codes via GoUPC (`fetchGoUpc`) and Open Food Facts (`fetchOpenFoodFacts`) with automatic fallback to Open Beauty Facts (`fetchOpenBeautyFacts`).
+- **Dual-Image Gemini Structured Extraction (`server/services/ai/extract-and-format-data.js`)**: Feeds both product images plus merged barcode metadata into `gemini-1.5-pro` (with automatic retry fallback to `gemini-1.5-flash`) using `responseMimeType: "application/json"` (`temperature: 0.1`, `topK: 1`) to extract normalized ingredients, nutrition tables, allergens, additives, eco-packaging markers, and raw OCR text.
+
+### 3. Custom Date-Extraction Engine (`server/utils/extract-dates.js`)
+
+- Pure-JavaScript regex extraction engine running against combined front/back OCR text (`rawText.image1 + " " + rawText.image2`), avoiding extra LLM latency for packaging date parsing.
+- Evaluates 16 ordered `datePatterns` covering ~792 format combinations (`DD-MMM-YYYY`, `MMM-DD-YYYY`, `YYYY-MM-DD`, `DD-MM-YY`, `MMM-YY`, `YYYY-MM`, etc.), context-aware manufacture keywords (`mfd`, `manufactured`, `mfg`, `produced`, `production date`), expiry keywords (`before`, `by`, `expires?`, `exp`, `until`, `expire`), and relative shelf-life expressions (`use before N days/weeks/months/years`).
+
+### 4. Grounded AI Safety Analysis & Alternative Product Discovery
+
+- **Search-Grounded Health & Eco Evaluation (`server/services/ai/ai-analysis.js`)**: Passes extracted product details alongside the authenticated user's allergies, dietary preferences, and chronic conditions (`getUserDetails`) to `gemini-2.0-flash` with `tools: [{ googleSearch: {} }]`, capturing `groundingMetadata` alongside structured JSON safety scores and warnings.
+- **Healthier Alternative Resolution (`server/api/amazon-product-search.js`)**: Pairs AI-recommended cleaner alternatives with multi-key rotated Google Custom Search queries (`site:amazon.in`) and Cheerio scraping to surface purchase-ready local replacements.
+
+### 5. Server-Side Context-Aware Product Chat (`client/src/app/api/chat/route.ts`)
+
+- Protected Next.js route handler (`POST /api/chat`) that loads the scanned `ProductInsight` and authenticated user health profile from MongoDB, enforces a per-product conversation cap (`MAX_MESSAGES`), injects full ingredient/nutrition/user-profile context into `gemini-1.5-flash` (`GOOGLE_GEMINI_API_KEY`), and persists user and assistant turns atomically in MongoDB.
 
 ---
 

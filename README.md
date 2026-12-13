@@ -199,4 +199,4 @@ npm run build         # Build Next.js production bundle
 
 ## License
 
-This repository does not specify an open-source license unless added separately. Copyright (c) Devendra Suryavanshi.
+MIT License — see [LICENSE](LICENSE). Copyright (c) 2025 Devendra Suryavanshi.

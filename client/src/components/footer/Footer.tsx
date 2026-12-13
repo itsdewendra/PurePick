@@ -27,7 +27,7 @@ const Footer: React.FC = () => {
                         <Link href="/careers" className="hover:text-blue-600">Careers</Link>
                     </nav>
                     <div className="flex gap-4 text-gray-400">
-                        <Link href="https://www.linkedin.com/in/devendrasuryavanshi/">
+                        <Link href="https://www.linkedin.com/in/itsdewendra/">
                             <Linkedin className="w-6 h-6 hover:text-gray-300" />
                         </Link>
                         <Link href="https://www.instagram.com/devendrasooryavanshee/">
@@ -36,7 +36,7 @@ const Footer: React.FC = () => {
                         <Link href="https://x.com/Devendra_Dood">
                             <Twitter className="w-6 h-6 hover:text-gray-300" />
                         </Link>
-                        <Link href="https://github.com/devendrasuryavanshi">
+                        <Link href="https://github.com/itsdewendra">
                             <Github className="w-6 h-6 hover:text-gray-300" />
                         </Link>
                     </div>

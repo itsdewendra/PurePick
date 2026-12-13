@@ -195,8 +195,8 @@ export async function POST(req: NextRequest) { // send otp
                                 <p>If you didn't request this code, please ignore this email or contact support.</p>
                                 <div class="social-links">
                                     <a href="https://purepick.vercel.app/">PurePick</a>
-                                    <a href="https://github.com/devendrasuryavanshi">Gtithub</a>
-                                    <a href="https://www.linkedin.com/in/devendrasuryavanshi/">LinkedIn</a>
+                                    <a href="https://github.com/itsdewendra">GitHub</a>
+                                    <a href="https://www.linkedin.com/in/itsdewendra/">LinkedIn</a>
                                 </div>
                                 <p style="margin-top: 20px;">© ${new Date().getFullYear()} PurePick. All rights reserved.</p>
                             </div>

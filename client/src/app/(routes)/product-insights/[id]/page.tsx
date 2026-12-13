@@ -1,7 +1,7 @@
 'use client'
 import Image from "next/image";
 import { useSession } from "next-auth/react";
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Progress } from "@nextui-org/react";
 import { ProductDetailsTable } from "@/components/product/ProductDetailsTable";
@@ -17,7 +17,7 @@ import { Modal, Button, ModalContent, ModalHeader, ModalBody, ModalFooter } from
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 
-const ProductInsightPage = ({ params }: { params: { id: string } }) => {
+const ProductInsightPage = ({ params }: { params: Promise<{ id: string }> }) => {
     const { data: session, update, status } = useSession();
     const [productInsights, setProductInsights] = useState<ProductInsights>();
     const [userDetails, setUserDetails] = useState<userDetails | null>(null);
@@ -25,7 +25,7 @@ const ProductInsightPage = ({ params }: { params: { id: string } }) => {
     const [isLoading, setIsLoading] = useState(true);
     const router = useRouter();
 
-    const { id } = params;
+    const { id } = use(params);
 
     useEffect(() => {
         if (productInsights) {

@@ -1,4 +1,3 @@
-import { GoogleGenerativeAI, Tool } from "@google/generative-ai";
 import { useEffect, useRef, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,8 +13,6 @@ import { canSendMsg } from "@/lib/can-send-msg";
 import { MAX_MESSAGES } from "@/data/constants";
 import { Image } from "@nextui-org/react";
 import { Message, ProductInsights, userDetails } from "@/types/product.types";
-
-const genAI = new GoogleGenerativeAI(process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_KEY!);
 
 export const ProductChat = ({ productId, productInsights, userDetails }: {
     productId: string,
@@ -34,50 +31,8 @@ export const ProductChat = ({ productId, productInsights, userDetails }: {
     const [isLoading, setIsLoading] = useState(false);
     const chatEndRef = useRef<HTMLDivElement>(null);
     const { data: session, update, status } = useSession();
-    const chatRef = useRef<any>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const [showUnauthorizedModal, setShowUnauthorizedModal] = useState(false);
-
-    useEffect(() => {
-        const systemInstruction = `You are PurePick AI, an advanced product analysis and health advisory system. Your expertise covers product analysis, nutritional science, ingredient safety, and personalized health recommendations.
-
-            Response Guidelines:
-            - Deliver factual, scientifically-backed information
-            - Cite reliable medical and research sources
-            - Maintain clear, professional communication
-            - Focus on product and health-related queries
-            - Structure responses for easy understanding
-            - Keep responses under 500 words
-            - Use bullet points for key information
-            - Include relevant health warnings
-            - Highlight important safety considerations
-
-            User Context:
-            ${JSON.stringify(userDetails)}
-            
-            Current Product Context:
-            ${JSON.stringify(productInsights)}`;
-
-        const initChat = async () => {
-            const model = genAI.getGenerativeModel({
-                model: "gemini-1.5-flash",
-                generationConfig: {
-                    temperature: 0.3,
-                    topK: 3,
-                    topP: 0.95,
-                    maxOutputTokens: 2048,
-                },
-                systemInstruction: systemInstruction
-            });
-            chatRef.current = model.startChat({
-                history: messages.map(m => ({
-                    role: m.role === 'user' ? 'user' : 'model',
-                    parts: [{ text: m.content }]
-                }))
-            });
-        };
-        initChat();
-    }, []);
 
     useEffect(() => {
         if (isLoading) {
@@ -99,7 +54,7 @@ export const ProductChat = ({ productId, productInsights, userDetails }: {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         const inputValue = inputRef?.current?.value.trim();
-        if (!inputValue || aiMessageCount > MAX_MESSAGES || !chatRef.current) return;
+        if (!inputValue || aiMessageCount > MAX_MESSAGES || isLoading) return;
         if (inputValue.length > 2000) {
             toast.error('Message too long. Please keep it under 2000 characters.');
             return;
@@ -139,57 +94,34 @@ export const ProductChat = ({ productId, productInsights, userDetails }: {
         }
 
         try {
-            const prompt = `User's Question:
-            ${inputValue}`;
-
-            const result = await chatRef.current.sendMessageStream(prompt);
-
-            let fullResponse = '';
-            for await (const chunk of result.stream) {
-                fullResponse += chunk.text();
-                setMessages(prev =>
-                    prev.map(msg =>
-                        msg.id === aiMessage.id
-                            ? { ...msg, content: fullResponse }
-                            : msg
-                    )
-                );
-            }
-
-            setMessages(prev =>
-                prev.map(msg =>
-                    msg.id === aiMessage.id
-                        ? { ...msg, isComplete: true }
-                        : msg
-                )
-            );
-
-            aiMessage = {
-                id: aiMessage.id,
-                role: 'assistant',
-                content: fullResponse.trim(),
-                timestamp: new Date()
-            };
-
             const response = await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     productId,
                     userMessage,
-                    aiMessage
+                    productInsights,
+                    userDetails
                 }),
             });
 
             const res = await response.json();
 
-            if (res?.error) {
+            if (!response.ok || res?.error || !res?.aiMessage?.content) {
                 let n = messages.length;
                 setMessages(prev => prev.slice(0, n));
-                toast.error(res.error);
+                toast.error(res?.error || 'An error occurred while sending the message.');
                 setTimeout(() => {
                     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
                 }, 100);
+            } else {
+                setMessages(prev =>
+                    prev.map(msg =>
+                        msg.id === aiMessage.id
+                            ? { ...msg, content: res.aiMessage.content, isComplete: true }
+                            : msg
+                    )
+                );
             }
 
             chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });

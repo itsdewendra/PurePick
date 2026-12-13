@@ -7,7 +7,7 @@ export const validateField = (schema: z.ZodSchema, value: unknown): ValidationSt
         return { isValid: true, message: '' };
     } catch (error) {
         if (error instanceof z.ZodError) {
-            return { isValid: false, message: error.errors[0].message };
+            return { isValid: false, message: error.issues[0]?.message || 'Invalid input' };
         }
         return { isValid: false, message: 'Invalid input' };
     }

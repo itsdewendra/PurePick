@@ -1,5 +1,4 @@
-import { useState, useCallback } from 'react';
-import { createCanvas, loadImage } from 'canvas';
+import { useCallback } from 'react';
 
 export const useImageProcessing = () => {
 
@@ -22,9 +21,20 @@ export const useImageProcessing = () => {
     };
 
     const calculatePhash = useCallback(async (imagePath: string): Promise<string> => {
-        const image = await loadImage(imagePath);
-        const canvas = createCanvas(16, 16);
+        const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const img = new window.Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => resolve(img);
+            img.onerror = (err) => reject(err);
+            img.src = imagePath;
+        });
+        const canvas = document.createElement('canvas');
+        canvas.width = 16;
+        canvas.height = 16;
         const ctx = canvas.getContext('2d');
+        if (!ctx) {
+            throw new Error('Canvas 2D context unavailable');
+        }
         ctx.drawImage(image, 0, 0, 16, 16);
         const imageData = ctx.getImageData(0, 0, 16, 16);
         const grayscaleData = new Uint8Array(16 * 16);

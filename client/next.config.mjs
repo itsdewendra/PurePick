@@ -12,11 +12,11 @@ const nextConfig = {
             },
             {
                 protocol: 'https',
-                hostname: 'https://nikhil-belide.netlify.app/images',
+                hostname: 'nikhil-belide.netlify.app',
             },
             {
                 protocol: 'https',
-                hostname: 'https://cdni.iconscout.com/illustration/premium/thumb/'
+                hostname: 'cdni.iconscout.com',
             },
             {
                 protocol: "http",
